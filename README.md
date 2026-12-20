@@ -30,3 +30,6 @@ git clone https://github.com/victorrm-git/wordpress-site-launch ~/.claude/skills
 
 ## Privacidad
 Este repositorio es público y solo contiene material genérico. No añadas contraseñas, códigos de recuperación, direcciones de acceso al panel, nombres de usuario ni datos de clientes.
+
+## Licencia
+MIT. Ver `LICENSE`.
