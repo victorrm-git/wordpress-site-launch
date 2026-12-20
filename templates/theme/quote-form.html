@@ -1,0 +1,22 @@
+<!-- Formulario para front-page.php. Cambia "mytheme" por el prefijo de tu tema. -->
+<section id="formulario" aria-labelledby="formulario-title">
+  <h2 id="formulario-title">Escríbenos</h2>
+  <?php mytheme_form_notice(); ?>
+  <form class="form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data">
+    <input type="hidden" name="action" value="mytheme_form">
+    <?php wp_nonce_field( 'mytheme_form', 'mytheme_nonce' ); ?>
+    <!-- Trampa para bots: oculto a personas y lectores de pantalla -->
+    <div aria-hidden="true" style="position:absolute;left:-9999px">
+      <label>Web <input type="text" name="mytheme_website" tabindex="-1" autocomplete="off"></label>
+    </div>
+    <label>Empresa <input type="text" name="mytheme_company" required autocomplete="organization"></label>
+    <label>Persona de contacto <input type="text" name="mytheme_contact" required autocomplete="name"></label>
+    <label>Email <input type="email" name="mytheme_email" required autocomplete="email"></label>
+    <label>País <span>(opcional)</span> <input type="text" name="mytheme_country" autocomplete="country-name"></label>
+    <label>Mensaje <textarea name="mytheme_message" rows="5" required></textarea></label>
+    <label>Adjunto <span>(PDF de 8 MB como máximo, opcional)</span> <input type="file" name="mytheme_file" accept="application/pdf"></label>
+    <label class="consent"><input type="checkbox" name="mytheme_consent" required>
+      He leído y acepto la <a href="<?php echo esc_url( get_privacy_policy_url() ); ?>">política de privacidad</a>.</label>
+    <button type="submit" class="btn btn-primary">Enviar</button>
+  </form>
+</section>
