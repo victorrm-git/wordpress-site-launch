@@ -1,54 +1,56 @@
 <?php
 /**
- * Preparación para agentes de IA (ChatGPT, Claude, buscadores con IA...).
+ * Readiness for AI agents (ChatGPT, Claude, AI search engines...).
  *
- *  1. Content-Signal en robots.txt (para qué se puede usar el contenido).
- *  2. Nodo Organization en JSON-LD (portada).
- *  3. Versión Markdown de la portada, páginas y entradas (Accept: text/markdown o ?format=md).
- *  4. llms.txt generado con los datos del sitio.
- *  5. Servidor MCP de solo lectura en /mcp y su Server Card.
- *  6. Herramientas WebMCP para agentes que navegan la portada.
- *  7. Páginas Sobre nosotros, Contacto y Condiciones, creadas una vez como borrador.
+ *  1. Content-Signal in robots.txt (what the content may be used for).
+ *  2. Organization node in JSON-LD (home page).
+ *  3. Markdown version of the home page, pages and posts (Accept: text/markdown or ?format=md).
+ *  4. llms.txt generated from the site data.
+ *  5. Read-only MCP server at /mcp and its Server Card.
+ *  6. WebMCP tools for agents that browse the home page.
+ *  7. About, Contact and Terms pages, created once as drafts.
  *
- * Uso:
- *  - Guárdalo como inc/agents.php y cárgalo desde functions.php, después de customizer.php:
+ * Usage:
+ *  - Save it as inc/agents.php and load it from functions.php, after customizer.php:
  *      require_once get_template_directory() . '/inc/agents.php';
- *  - Rellena mytheme_agents_site() con datos reales. Lo que quede vacío no se publica.
- *  - Enlaza las páginas en footer.php: <?php echo mytheme_agents_footer_links(); ?>
- *  - Añade el bloque de .htaccess de references/09-agentes-ia.md ANTES de pedir Markdown.
- * Cambia el prefijo "mytheme" / "MYTHEME" por el de tu tema.
+ *  - Fill in mytheme_agents_site() with real data. Whatever stays empty is not published.
+ *  - Link the pages in footer.php: <?php echo mytheme_agents_footer_links(); ?>
+ *  - Add the .htaccess block from references/10-ai-agents.md BEFORE requesting Markdown.
+ * Texts for visitors come in English and Spanish. For another language, add its pages to
+ * mytheme_agents_pages(); the other texts fall back to English.
+ * Change the prefix "mytheme" / "MYTHEME" to your theme's.
  */
 defined( 'ABSPATH' ) || exit;
 
-// Decisión del titular: buscadores sí, respuestas de IA sí, entrenar modelos no (https://contentsignals.org).
+// The site owner's decision: search yes, AI answers yes, model training no (https://contentsignals.org).
 const MYTHEME_CONTENT_SIGNAL = 'search=yes, ai-input=yes, ai-train=no';
 
-// Súbela al cambiar las herramientas MCP.
+// Raise it when the MCP tools change.
 const MYTHEME_MCP_VERSION = '1.0.0';
 
-// Versiones del protocolo MCP. Las modernas (desde 2026-07-28) no tienen sesión ni "initialize".
+// MCP protocol versions. Modern ones (2026-07-28 onwards) have no session and no "initialize".
 const MYTHEME_MCP_MODERN = array( '2026-07-28' );
 const MYTHEME_MCP_LEGACY = array( '2025-11-25', '2025-06-18', '2025-03-26' );
 
-// Súbela para crear páginas añadidas después a mytheme_agents_pages().
+// Raise it to create pages added later to mytheme_agents_pages().
 const MYTHEME_AGENT_PAGES_VERSION = '1';
 
-/* ── Datos del sitio: lo único que hay que rellenar ────────────────────── */
+/* ── Site data: the only part to fill in ────────────────────── */
 
 /**
- * Datos públicos del sitio en un idioma. Los usan todas las piezas de este archivo.
- * No inventes datos ni pongas nada privado: todo lo que haya aquí es público.
+ * Public data of the site in one language. Every part of this file uses it.
+ * Do not invent data or add anything private: everything here is public.
  */
 function mytheme_agents_site( $lang ) {
 	$es = 'es' === $lang;
 	return array(
-		'type'        => 'Organization', // O un subtipo de schema.org: LocalBusiness, ProfessionalService...
+		'type'        => 'Organization', // Or a schema.org subtype: LocalBusiness, ProfessionalService...
 		'name'        => mytheme_agents_blog( 'name' ),
 		'description' => mytheme_agents_blog( 'description' ),
 		'email'       => function_exists( 'mytheme_opt' ) ? mytheme_opt( 'mytheme_email' ) : '',
-		'form_url'    => mytheme_agents_home( $lang ) . '#formulario',
+		'form_url'    => mytheme_agents_home( $lang ) . '#contact-form',
 		'city'        => '', // $es ? 'Sevilla' : 'Seville'.
-		'country'     => '', // Código ISO de dos letras: 'IE', 'ES'...
+		'country'     => '', // Two-letter ISO code: 'IE', 'ES'...
 		'profiles'    => array(
 			// 'LinkedIn' => 'https://www.linkedin.com/company/...',
 		),
@@ -58,14 +60,14 @@ function mytheme_agents_site( $lang ) {
 	);
 }
 
-/** Título o descripción de Ajustes > Generales, sin entidades HTML (WordPress los guarda escapados). */
+/** Title or tagline from Settings > General, without HTML entities (WordPress stores them escaped). */
 function mytheme_agents_blog( $field ) {
 	return html_entity_decode( get_bloginfo( $field ), ENT_QUOTES, 'UTF-8' );
 }
 
 /**
- * Páginas para agentes y visitantes: clave => idioma => slug, título y etiqueta del pie.
- * Solo se crean en los idiomas activos del sitio.
+ * Pages for agents and visitors: key => language => slug and title (also the footer label).
+ * Only created in the site's active languages.
  */
 function mytheme_agents_pages() {
 	return array(
@@ -84,7 +86,7 @@ function mytheme_agents_pages() {
 	);
 }
 
-/* ── Idiomas y enlaces (Polylang es opcional) ──────────────────────────── */
+/* ── Languages and links (Polylang is optional) ──────────────────────────── */
 
 function mytheme_agents_langs() {
 	$langs = function_exists( 'pll_languages_list' ) ? pll_languages_list() : array();
@@ -96,7 +98,7 @@ function mytheme_agents_default_lang() {
 	return $lang ? $lang : mytheme_agents_langs()[0];
 }
 
-/** Idioma pedido, si el sitio lo tiene; si no, el de la página; si no, el principal. */
+/** The requested language, if the site has it; otherwise the page language; otherwise the default. */
 function mytheme_agents_lang( $lang = '' ) {
 	$langs = mytheme_agents_langs();
 	if ( is_string( $lang ) && in_array( $lang, $langs, true ) ) {
@@ -110,7 +112,7 @@ function mytheme_agents_home( $lang ) {
 	return function_exists( 'pll_home_url' ) ? pll_home_url( $lang ) : home_url( '/' );
 }
 
-/** URL de una página publicada de mytheme_agents_pages(), o '' si no existe o es un borrador. */
+/** URL of a published page from mytheme_agents_pages(), or '' if it does not exist or is a draft. */
 function mytheme_agents_page_url( $key, $lang ) {
 	$pages = mytheme_agents_pages();
 	if ( empty( $pages[ $key ][ $lang ] ) ) {
@@ -129,7 +131,7 @@ function mytheme_agents_privacy_url( $lang ) {
 	return ( $id && 'publish' === get_post_status( $id ) ) ? get_permalink( $id ) : '';
 }
 
-/** Páginas publicadas en un idioma: título => URL. */
+/** Published pages in one language: title => URL. */
 function mytheme_agents_links( $lang, $with_privacy = true ) {
 	$links = array();
 	foreach ( mytheme_agents_pages() as $key => $langs ) {
@@ -153,12 +155,12 @@ function mytheme_agents_footer_links() {
 	return $out;
 }
 
-/* ── Respuestas ────────────────────────────────────────────────────────── */
+/* ── Responses ────────────────────────────────────────────────────────── */
 
 /**
- * Deja la respuesta actual fuera de cualquier caché. No basta con la cabecera
- * X-LiteSpeed-Cache-Control: el plugin LiteSpeed Cache envía la suya al final y la
- * sobrescribe. Por eso se usan también su acción y las constantes que respeta.
+ * Keeps the current response out of every cache. The X-LiteSpeed-Cache-Control header
+ * is not enough: the LiteSpeed Cache plugin sends its own at the end and overwrites it.
+ * That is why its action and the constants it honours are used too.
  */
 function mytheme_agents_no_cache() {
 	if ( ! defined( 'DONOTCACHEPAGE' ) ) {
@@ -167,7 +169,7 @@ function mytheme_agents_no_cache() {
 	if ( ! defined( 'LSCACHE_NO_CACHE' ) ) {
 		define( 'LSCACHE_NO_CACHE', true );
 	}
-	do_action( 'litespeed_control_set_nocache', 'respuesta para agentes' );
+	do_action( 'litespeed_control_set_nocache', 'response for agents' );
 	nocache_headers();
 	header( 'X-LiteSpeed-Cache-Control: no-cache' );
 }
@@ -176,7 +178,7 @@ function mytheme_agents_json( $data, $pretty = false ) {
 	return wp_json_encode( $data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | ( $pretty ? JSON_PRETTY_PRINT : 0 ) );
 }
 
-/** Envía una respuesta y termina la petición. $body null = sin cuerpo. */
+/** Sends a response and ends the request. $body null = no body. */
 function mytheme_agents_send( $status, $body, $type = 'application/json', $headers = array() ) {
 	status_header( $status );
 	header( 'Access-Control-Allow-Origin: *' );
@@ -193,9 +195,9 @@ function mytheme_agents_send( $status, $body, $type = 'application/json', $heade
 	exit;
 }
 
-/* ── 1. Content-Signal en robots.txt ───────────────────────────────────── */
+/* ── 1. Content-Signal in robots.txt ───────────────────────────────────── */
 
-// Prioridad máxima: después de los plugins de SEO. No actúa si hay un robots.txt físico.
+// Highest priority: runs after SEO plugins. It has no effect if there is a physical robots.txt.
 add_filter( 'robots_txt', function ( $output ) {
 	if ( false !== stripos( $output, 'Content-Signal:' ) ) {
 		return $output;
@@ -253,7 +255,7 @@ add_action( 'wp_head', function () {
 
 /* ── 3. Markdown ───────────────────────────────────────────────────────── */
 
-/** ¿La petición prefiere Markdown? ?format=md, o Accept con text/markdown al menos con el peso de text/html. */
+/** Does the request prefer Markdown? ?format=md, or Accept with text/markdown weighing at least as much as text/html. */
 function mytheme_agents_wants_markdown() {
 	if ( isset( $_GET['format'] ) && 'md' === $_GET['format'] ) { // phpcs:ignore WordPress.Security.NonceVerification
 		return true;
@@ -281,7 +283,7 @@ function mytheme_agents_current_url() {
 	return is_front_page() ? mytheme_agents_home( mytheme_agents_lang() ) : (string) get_permalink();
 }
 
-// La misma URL devuelve HTML o Markdown según Accept.
+// The same URL returns HTML or Markdown depending on Accept.
 add_action( 'send_headers', function () {
 	if ( ! is_admin() ) {
 		header( 'Vary: Accept', false );
@@ -306,7 +308,7 @@ add_action( 'template_redirect', function () {
 		$links .= '- [' . $label . '](' . $href . ")\n";
 	}
 
-	// Si esto entra en la caché, los visitantes verían Markdown en lugar de la web.
+	// If this got into the cache, visitors would see Markdown instead of the site.
 	mytheme_agents_no_cache();
 	header( 'Content-Type: text/markdown; charset=utf-8' );
 	header( 'Vary: Accept', false );
@@ -322,7 +324,7 @@ add_action( 'template_redirect', function () {
 	} );
 }, 1 );
 
-/** HTML a Markdown sencillo. Descarta scripts, formularios, menús y elementos ocultos. */
+/** Simple HTML to Markdown. Drops scripts, forms, menus and hidden elements. */
 function mytheme_agents_html_to_md( $html ) {
 	if ( ! class_exists( 'DOMDocument' ) ) {
 		return trim( preg_replace( "/\n{3,}/", "\n\n", wp_strip_all_tags( $html ) ) );
@@ -337,7 +339,7 @@ function mytheme_agents_html_to_md( $html ) {
 		return trim( wp_strip_all_tags( $html ) );
 	}
 
-	// Los bloques de código se apartan para que la limpieza de espacios no los toque.
+	// Code blocks are set aside so that the whitespace cleanup does not touch them.
 	$code = array();
 	$md   = mytheme_agents_md_children( $root, $code );
 	$md   = preg_replace( '/[ \t]+/', ' ', $md );
@@ -458,7 +460,7 @@ function mytheme_agents_md_node( $node, &$code ) {
 
 /* ── 4. llms.txt (https://llmstxt.org) ─────────────────────────────────── */
 
-/** Título, resumen y secciones que solo contienen enlaces. No actúa si hay un llms.txt físico. */
+/** Title, summary and sections that contain only links. It has no effect if there is a physical llms.txt. */
 function mytheme_agents_llms_txt() {
 	$lang = mytheme_agents_default_lang();
 	$es   = 'es' === $lang;
@@ -496,7 +498,7 @@ function mytheme_agents_llms_txt() {
 	return $md;
 }
 
-/* ── 5. Servidor MCP (solo lectura) y Server Card ──────────────────────── */
+/* ── 5. MCP server (read-only) and Server Card ──────────────────────── */
 
 function mytheme_agents_mcp_info() {
 	return array(
@@ -506,7 +508,7 @@ function mytheme_agents_mcp_info() {
 	);
 }
 
-/** Server Card (SEP-2127) más los campos del borrador SEP-1649, que algunos validadores aún leen. */
+/** Server Card (SEP-2127) plus the fields of the SEP-1649 draft, which some checkers still read. */
 function mytheme_agents_mcp_card() {
 	$site = mytheme_agents_site( mytheme_agents_default_lang() );
 	$host = (string) wp_parse_url( home_url(), PHP_URL_HOST );
@@ -532,7 +534,7 @@ function mytheme_agents_mcp_card() {
 	);
 }
 
-/** Herramientas: solo datos públicos y sin efectos. Para contactar, el agente usa el formulario o el email. */
+/** Tools: public data only, no side effects. To get in touch, the agent uses the form or the email. */
 function mytheme_agents_mcp_tools() {
 	$name   = mytheme_agents_blog( 'name' );
 	$schema = array(
@@ -559,7 +561,7 @@ function mytheme_agents_mcp_tools() {
 	return $out;
 }
 
-/** Ejecuta una herramienta. null si no existe. */
+/** Runs a tool. null if it does not exist. */
 function mytheme_agents_mcp_call( $name, $args ) {
 	$asked = isset( $args['lang'] ) ? $args['lang'] : mytheme_agents_default_lang();
 	$lang  = mytheme_agents_lang( $asked );
@@ -606,8 +608,8 @@ function mytheme_agents_header( $name ) {
 }
 
 /**
- * Atiende un mensaje JSON-RPC. Devuelve array( estado HTTP, respuesta o null si es una notificación ).
- * Los clientes modernos envían la versión en cada petición (_meta); los anteriores empiezan con "initialize".
+ * Handles one JSON-RPC message. Returns array( HTTP status, response or null for a notification ).
+ * Modern clients send the version in every request (_meta); earlier ones start with "initialize".
  */
 function mytheme_agents_mcp_handle( $msg ) {
 	if ( ! is_array( $msg ) || ! isset( $msg['jsonrpc'], $msg['method'] ) || '2.0' !== $msg['jsonrpc'] || ! is_string( $msg['method'] ) ) {
@@ -680,7 +682,7 @@ function mytheme_agents_mcp_handle( $msg ) {
 	return array( 200, array( 'jsonrpc' => '2.0', 'id' => $id, 'result' => $result ) );
 }
 
-/** Rutas propias: /mcp, la Server Card y llms.txt. Al principio de init, antes de redirecciones y del 404. */
+/** Own routes: /mcp, the Server Card and llms.txt. Early on init, before redirects and the 404. */
 add_action( 'init', function () {
 	$path = '/' . trim( (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? $_SERVER['REQUEST_URI'] : '', PHP_URL_PATH ), '/' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 	$base = rtrim( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), '/' );
@@ -693,7 +695,7 @@ add_action( 'init', function () {
 	if ( '/llms.txt' === $path ) {
 		mytheme_agents_send( 200, mytheme_agents_llms_txt(), 'text/plain', $hour );
 	}
-	// /mcp/server-card es la ruta recomendada; la de .well-known la siguen buscando algunos validadores.
+	// /mcp/server-card is the recommended path; some checkers still look for the .well-known one.
 	if ( in_array( $path, array( '/mcp/server-card', '/.well-known/mcp/server-card.json' ), true ) ) {
 		mytheme_agents_send( 'OPTIONS' === $method ? 204 : 200, 'OPTIONS' === $method ? null : mytheme_agents_json( mytheme_agents_mcp_card(), true ), 'application/json', $hour );
 	}
@@ -721,9 +723,9 @@ add_action( 'init', function () {
 	mytheme_agents_send( $status, null === $response ? null : mytheme_agents_json( $response ), 'application/json', $no_store );
 }, 0 );
 
-/* ── 6. WebMCP: herramientas para agentes en el navegador ──────────────── */
+/* ── 6. WebMCP: tools for agents in the browser ──────────────── */
 
-// fill_contact_form rellena quote-form.html pero no envía: la persona acepta la privacidad y pulsa Enviar.
+// fill_contact_form fills in quote-form.html but does not send it: the person accepts the privacy policy and presses Send.
 add_action( 'wp_footer', function () {
 	if ( ! is_front_page() ) {
 		return;
@@ -738,7 +740,7 @@ add_action( 'wp_footer', function () {
 	?>
 <script>
 (function () {
-	// document.modelContext es el nombre actual; navigator.modelContext, el de versiones antiguas de Chrome.
+	// document.modelContext is the current name; navigator.modelContext, the one in older Chrome versions.
 	var mc = document.modelContext || navigator.modelContext;
 	if (!mc || typeof mc.registerTool !== 'function') return;
 	var DATA = <?php echo wp_json_encode( $data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG ); // phpcs:ignore WordPress.Security.EscapeOutput ?>;
@@ -747,7 +749,7 @@ add_action( 'wp_footer', function () {
 		try {
 			var r = mc.registerTool(tool);
 			if (r && typeof r.catch === 'function') r.catch(function () {});
-		} catch (e) { /* no compatible o ya registrada */ }
+		} catch (e) { /* unsupported or already registered */ }
 	}
 	function reader(name, description, value) {
 		register({
@@ -762,7 +764,7 @@ add_action( 'wp_footer', function () {
 	reader('list_services', 'Services offered by ' + DATA.name + '.', DATA.services);
 	reader('get_contact_info', 'How to contact ' + DATA.name + '.', DATA.contact);
 
-	var form = document.querySelector('#formulario form');
+	var form = document.querySelector('#contact-form form');
 	if (!form) return;
 	register({
 		name: 'fill_contact_form',
@@ -792,9 +794,9 @@ add_action( 'wp_footer', function () {
 	<?php
 }, 20 );
 
-/* ── 7. Páginas Sobre nosotros, Contacto y Condiciones ─────────────────── */
+/* ── 7. About, Contact and Terms pages ─────────────────── */
 
-/** Texto inicial (bloques). Los corchetes son datos por completar: por eso se crean como borrador. */
+/** Initial text (blocks). The brackets are data to complete: that is why pages are created as drafts. */
 function mytheme_agents_page_content( $key, $lang ) {
 	$es   = 'es' === $lang;
 	$site = mytheme_agents_site( $lang );
@@ -836,7 +838,7 @@ function mytheme_agents_page_content( $key, $lang ) {
 			. $h( 'Governing law' ) . $p( 'These terms are governed by the laws of [COUNTRY].' );
 }
 
-/** Crea las páginas que falten la primera vez que un administrador abre wp-admin. No toca las que ya existen. */
+/** Creates the missing pages the first time an administrator opens wp-admin. Never touches existing ones. */
 add_action( 'admin_init', function () {
 	if ( wp_doing_ajax() || ! current_user_can( 'publish_pages' ) || get_option( 'mytheme_agent_pages_version' ) === MYTHEME_AGENT_PAGES_VERSION ) {
 		return;
