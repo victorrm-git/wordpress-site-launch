@@ -10,6 +10,7 @@ mi-tema/
 ├── functions.php      # soportes, carga de CSS, Personalizador, formulario
 ├── header.php / footer.php / front-page.php / page.php / index.php
 ├── screenshot.png     # 1200 × 900, la vista que sale en Apariencia > Temas
+├── inc/agents.php     # preparación para agentes de IA (fase 9, opcional)
 └── assets/fonts/ assets/img/
 ```
 
@@ -26,6 +27,7 @@ mi-tema/
   - Adjunto solo PDF con tamaño máximo, comprobado con `wp_check_filetype_and_ext`, y borrado tras enviarlo.
   - `wp_mail` con `Reply-To` del remitente.
   - Mensajes de resultado en la propia página.
+- **Contenido dentro de `<main>`** en todas las plantillas: ayuda a los lectores de pantalla y es lo que se convierte a Markdown en la fase 9.
 - **Accesibilidad:** enlace "saltar al contenido", foco visible en todos los controles, etiquetas en todos los campos, contraste suficiente.
 - **Imagen de portada:** si no hay foto propia, mejor una ilustración propia (por ejemplo, un mapa SVG generado con d3-geo y Natural Earth, de dominio público) que una foto de archivo genérica.
 

@@ -7,6 +7,11 @@
 3. **Solo cuando confirme que funciona:** commit, rama `release/X.Y.Z` y push a `main` y a la rama de release.
 4. **Registro de cambios en el README**, con secciones Añadido, Cambiado, Corregido y Quitado por versión.
 
+## Si se suben archivos sueltos
+Sube primero los archivos nuevos (`inc/...`), después `functions.php` y al final las plantillas que usan sus funciones (`footer.php`, etc.). Al revés, la web da error fatal mientras falta un archivo. Purga la caché al terminar.
+
+Si el tema lleva la fase 9, pasa `scripts/check-agents.sh` después de cada release.
+
 ## Versiones
 - `Version:` en `style.css` y la constante de versión en `functions.php` deben coincidir con la release.
 - **Nunca repitas un número ya publicado**, ni al "reordenar" versiones. Si hay que corregir algo, sube el parche (1.0.0 → 1.0.1).
