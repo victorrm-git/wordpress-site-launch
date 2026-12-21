@@ -1,0 +1,9 @@
+# Append this block to ~/.ssh/config on your computer (create the file if needed).
+# Take the real values from the SSH access page of your hosting panel.
+# Never commit the filled-in version: it stays on your computer.
+Host my-site
+    HostName <SERVER_IP>
+    Port <SSH_PORT>
+    User <SSH_USER>
+    IdentityFile ~/.ssh/<KEY_NAME>
+    IdentitiesOnly yes

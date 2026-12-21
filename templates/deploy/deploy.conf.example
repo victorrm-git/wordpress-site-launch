@@ -1,0 +1,21 @@
+# Settings for deploy.sh. Copy it as deploy.conf next to deploy.sh, in the root of the
+# theme repository, and add deploy.conf to .gitignore. It is a bash file: no spaces around "=".
+# It holds no IP, port, user or key: those live only in ~/.ssh/config.
+
+# Alias defined in ~/.ssh/config.
+DEPLOY_HOST="my-site"
+
+# WordPress folder and theme folder, relative to the SSH user's home on the server.
+SITE_DIR="domains/example.com/public_html"
+THEME_DIR="$SITE_DIR/wp-content/themes/my-theme"
+
+# Pages that must answer 200 after a deployment or a rollback.
+SITE_URL="https://example.com"
+CHECK_PATHS=('/')
+
+# Optional. Files that make up the theme: anything else in the repository is never uploaded.
+# INCLUDE=('*.php' '*.css' 'screenshot.png' 'assets/' 'inc/')
+
+# Optional. Backups folder (outside the public web folder) and how many to keep.
+# BACKUP_DIR="deploy-backups"
+# KEEP_BACKUPS=5

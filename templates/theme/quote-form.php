@@ -1,10 +1,10 @@
 <?php
 /**
- * Formulario de contacto o presupuesto sin plugins.
- * - Nonce, campo trampa para bots, límite de 3 envíos por IP cada 10 minutos.
- * - Adjunto opcional solo PDF, máximo MYTHEME_MAX_UPLOAD, borrado tras enviarlo.
- * - Envío con wp_mail (configura WP Mail SMTP para que no acabe en spam).
- * Requiere mytheme_opt() de customizer.php. El HTML del formulario está en quote-form.html.
+ * Contact or quote form without plugins.
+ * - Nonce, honeypot for bots, limit of 3 submissions per IP every 10 minutes.
+ * - Optional PDF attachment, up to MYTHEME_MAX_UPLOAD, deleted after sending.
+ * - Sent with wp_mail (set up WP Mail SMTP to keep it out of spam).
+ * Requires mytheme_opt() from customizer.php. The form HTML is in quote-form.html.
  */
 define( 'MYTHEME_MAX_UPLOAD', 8 * 1024 * 1024 ); // 8 MB.
 
@@ -12,7 +12,7 @@ add_action( 'admin_post_nopriv_mytheme_form', 'mytheme_handle_form' );
 add_action( 'admin_post_mytheme_form', 'mytheme_handle_form' );
 
 function mytheme_form_redirect( $status ) {
-	$url = add_query_arg( 'formulario', $status, home_url( '/' ) ) . '#formulario';
+	$url = add_query_arg( 'form_status', $status, home_url( '/' ) ) . '#contact-form';
 	wp_safe_redirect( $url );
 	exit;
 }
@@ -22,17 +22,17 @@ function mytheme_handle_form() {
 		mytheme_form_redirect( 'error' );
 	}
 
-	// Trampa para bots: campo oculto que una persona deja vacío.
+	// Honeypot for bots: a hidden field that a person leaves empty.
 	if ( ! empty( $_POST['mytheme_website'] ) ) {
 		mytheme_form_redirect( 'ok' );
 	}
 
-	// Límite sencillo: 3 envíos por IP cada 10 minutos.
+	// Simple limit: 3 submissions per IP every 10 minutes.
 	$ip  = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
 	$key = 'mytheme_q_' . md5( $ip );
 	$n   = (int) get_transient( $key );
 	if ( $n >= 3 ) {
-		mytheme_form_redirect( 'limite' );
+		mytheme_form_redirect( 'limit' );
 	}
 	set_transient( $key, $n + 1, 10 * MINUTE_IN_SECONDS );
 
@@ -40,11 +40,11 @@ function mytheme_handle_form() {
 	$contact  = isset( $_POST['mytheme_contact'] ) ? sanitize_text_field( wp_unslash( $_POST['mytheme_contact'] ) ) : '';
 	$email    = isset( $_POST['mytheme_email'] ) ? sanitize_email( wp_unslash( $_POST['mytheme_email'] ) ) : '';
 	$country  = isset( $_POST['mytheme_country'] ) ? sanitize_text_field( wp_unslash( $_POST['mytheme_country'] ) ) : '';
-	$products = isset( $_POST['mytheme_message'] ) ? sanitize_textarea_field( wp_unslash( $_POST['mytheme_message'] ) ) : '';
+	$message = isset( $_POST['mytheme_message'] ) ? sanitize_textarea_field( wp_unslash( $_POST['mytheme_message'] ) ) : '';
 	$consent  = ! empty( $_POST['mytheme_consent'] );
 
-	if ( ! $company || ! $contact || ! is_email( $email ) || ! $products || ! $consent ) {
-		mytheme_form_redirect( 'incompleto' );
+	if ( ! $company || ! $contact || ! is_email( $email ) || ! $message || ! $consent ) {
+		mytheme_form_redirect( 'incomplete' );
 	}
 
 	$attachments = array();
@@ -52,18 +52,18 @@ function mytheme_handle_form() {
 	if ( ! empty( $_FILES['mytheme_file']['name'] ) ) {
 		$file = $_FILES['mytheme_file']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 		if ( UPLOAD_ERR_OK !== $file['error'] || $file['size'] > MYTHEME_MAX_UPLOAD || ! is_uploaded_file( $file['tmp_name'] ) ) {
-			mytheme_form_redirect( 'archivo' );
+			mytheme_form_redirect( 'file' );
 		}
 		$check = wp_check_filetype_and_ext( $file['tmp_name'], $file['name'], array( 'pdf' => 'application/pdf' ) );
 		if ( 'pdf' !== $check['ext'] ) {
-			mytheme_form_redirect( 'archivo' );
+			mytheme_form_redirect( 'file' );
 		}
 		$tmp_dir = trailingslashit( get_temp_dir() ) . 'mytheme-' . wp_generate_password( 12, false );
 		wp_mkdir_p( $tmp_dir );
 		$name = sanitize_file_name( pathinfo( $file['name'], PATHINFO_FILENAME ) );
-		$dest = trailingslashit( $tmp_dir ) . ( $name ? $name : 'adjunto' ) . '.pdf';
+		$dest = trailingslashit( $tmp_dir ) . ( $name ? $name : 'attachment' ) . '.pdf';
 		if ( ! move_uploaded_file( $file['tmp_name'], $dest ) ) {
-			mytheme_form_redirect( 'archivo' );
+			mytheme_form_redirect( 'file' );
 		}
 		$attachments[] = $dest;
 	}
@@ -73,10 +73,10 @@ function mytheme_handle_form() {
 		$to = get_option( 'admin_email' );
 	}
 
-	$subject = sprintf( 'Nuevo mensaje desde la web: %s (%s)', $company, $country ? $country : 'país no indicado' );
-	$body    = "Empresa: {$company}\nContacto: {$contact}\nEmail: {$email}\nPaís: {$country}\n\nMensaje:\n{$products}\n\n" .
-		( $attachments ? 'Se adjunta un PDF.' : 'Sin adjunto.' ) .
-		"\n\nEnviado desde el formulario de " . home_url( '/' ) . ' el ' . wp_date( 'd/m/Y H:i' ) . '.';
+	$subject = sprintf( 'New message from the website: %s (%s)', $company, $country ? $country : 'country not given' );
+	$body    = "Company: {$company}\nContact: {$contact}\nEmail: {$email}\nCountry: {$country}\n\nMessage:\n{$message}\n\n" .
+		( $attachments ? 'A PDF is attached.' : 'No attachment.' ) .
+		"\n\nSent from the form at " . home_url( '/' ) . ' on ' . wp_date( 'Y-m-d H:i' ) . '.';
 	$headers = array( 'Reply-To: ' . str_replace( array( "\r", "\n" ), '', $contact ) . ' <' . $email . '>' );
 
 	$sent = wp_mail( $to, $subject, $body, $headers, $attachments );
@@ -92,16 +92,16 @@ function mytheme_handle_form() {
 }
 
 function mytheme_form_notice() {
-	if ( empty( $_GET['formulario'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+	if ( empty( $_GET['form_status'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
 		return;
 	}
-	$s   = sanitize_key( $_GET['formulario'] ); // phpcs:ignore WordPress.Security.NonceVerification
+	$s   = sanitize_key( $_GET['form_status'] ); // phpcs:ignore WordPress.Security.NonceVerification
 	$map = array(
-		'ok'         => array( 'ok', 'Gracias. Hemos recibido tu mensaje y te responderemos en pocos días.' ),
-		'incompleto' => array( 'err', 'Faltan datos obligatorios. Revisa los campos obligatorios y la casilla de privacidad.' ),
-		'archivo'    => array( 'err', 'El archivo debe ser un PDF de 8 MB como máximo.' ),
-		'limite'     => array( 'err', 'Has enviado varios formularios seguidos. Inténtalo de nuevo en unos minutos.' ),
-		'error'      => array( 'err', 'No se ha podido enviar. Inténtalo de nuevo o escríbenos por email.' ),
+		'ok'         => array( 'ok', 'Thank you. We have received your message and will reply within a few days.' ),
+		'incomplete' => array( 'err', 'Some required information is missing. Check the required fields and the privacy checkbox.' ),
+		'file'    => array( 'err', 'The file must be a PDF of 8 MB at most.' ),
+		'limit'     => array( 'err', 'You have sent several forms in a row. Try again in a few minutes.' ),
+		'error'      => array( 'err', 'The message could not be sent. Try again or write to us by email.' ),
 	);
 	if ( isset( $map[ $s ] ) ) {
 		printf( '<p class="notice %s" role="status">%s</p>', esc_attr( $map[ $s ][0] ), esc_html( $map[ $s ][1] ) );

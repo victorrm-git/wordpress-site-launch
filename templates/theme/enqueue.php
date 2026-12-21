@@ -1,9 +1,9 @@
 <?php
 /**
- * Carga de estilos con la fecha de modificación como versión.
- * Evita que el navegador o la caché del hosting sirvan CSS antiguo tras actualizar el tema,
- * aunque se repita por error un número de versión.
- * Cambia el prefijo "mytheme" por el de tu tema.
+ * Loads the styles with their modification date as version.
+ * The browser and the hosting cache then never serve old CSS after a theme update,
+ * even if a version number is repeated by mistake.
+ * Change the prefix "mytheme" to your theme's.
  */
 add_action( 'wp_enqueue_scripts', function () {
 	$dir = get_template_directory();
